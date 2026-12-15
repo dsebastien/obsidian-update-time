@@ -13,7 +13,7 @@ export class BackfillConfirmModal extends Modal {
     override onOpen(): void {
         this.titleEl.setText('Backfill created / updated properties')
 
-        const body = this.contentEl.createDiv({ cls: 'flex flex-col gap-3' })
+        const body = this.contentEl.createDiv({ cls: 'update-time-backfill-body' })
 
         body.createEl('p', {
             text: `This will scan ${this.fileCount.toLocaleString()} Markdown ${
@@ -21,7 +21,7 @@ export class BackfillConfirmModal extends Modal {
             } in your vault and add missing front-matter properties.`
         })
 
-        const rulesList = body.createEl('ul', { cls: 'pl-5 m-0' })
+        const rulesList = body.createEl('ul')
         rulesList.createEl('li', {
             text: 'Existing values are never overwritten (except an unparsable "updated" value, which is refreshed).'
         })
@@ -33,7 +33,7 @@ export class BackfillConfirmModal extends Modal {
         })
 
         const buttonRow = this.contentEl.createDiv({
-            cls: 'flex flex-row justify-end gap-2 mt-4'
+            cls: 'update-time-backfill-buttons'
         })
 
         new ButtonComponent(buttonRow).setButtonText('Cancel').onClick(() => this.close())

@@ -20,6 +20,7 @@ This document defines the core business rules for the Update Time plugin. These 
 12. **Never write front matter mid-edit.** The live handler must debounce each file's processing by `settings.saveDelayInSeconds` (default `DEFAULT_SAVE_DELAY_IN_SECONDS`, reset on every change) so writes land only once the user pauses typing — a front-matter write refreshes the editor and would otherwise lose cursor focus (e.g. inside tables). Rationale: issue #7.
 13. **Never write when nothing changes.** The live handler must skip the `processFrontMatter` write entirely when applying the rules would not mutate front matter (checked against the cached front matter first). This avoids redundant editor refreshes. Does not apply to the backfill command, which writes per its own counters.
 14. **Never react to the plugin's own write.** A front-matter write bumps the file's `mtime` and fires a fresh `modify` event. The live handler must record the post-write `mtime` per file and ignore the `modify` echo whose current `mtime` still equals that recorded value. Without this guard, any `saveDelayInSeconds` greater than `MINUTES_BETWEEN_SAVES` produces a perpetual self-feeding write loop (the freshly-bumped `mtime` always looks newer than the just-written `updated` value). Rationale: runaway-updates regression introduced with #7.
+15. **The stylesheet styles only this plugin.** Obsidian loads `styles.css` into the whole app, so it must contain no global reset and no bare utility class. `scripts/styles.spec.ts` enforces this on the built file. Rationale: issue #24.
 
 ---
 

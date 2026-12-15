@@ -1,4 +1,17 @@
-@import 'tailwindcss';
+/* Tailwind's theme and utilities only, never `@import 'tailwindcss'`.
+
+   Obsidian loads this file into the whole app. The full import ships Preflight,
+   Tailwind's global reset, which removed the list markers from the PDF export
+   of every note (issue #24).
+
+   `source(none)` stops Tailwind from scanning the repository. A scan emits every
+   utility name it finds, such as `.table` or `.hidden`, as an app-wide rule. So a
+   utility class on an element in TypeScript does nothing here: give the element a
+   plugin-prefixed class and use `@apply` below.
+
+   `theme(inline reference)` keeps Tailwind's variables out of `:root`. */
+@import 'tailwindcss/theme.css' layer(theme) theme(inline reference);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
 
 /* The support block inside the declarative settings pane renders as a stack
    of full-width rows inside a `.setting-item`, which Obsidian lays out as a
@@ -16,6 +29,26 @@
 /* Support section */
 .support-header-margin {
     @apply mt-3;
+}
+
+/* ========================================
+   BACKFILL CONFIRMATION
+   ======================================== */
+
+.update-time-backfill-body {
+    @apply flex flex-col gap-3;
+}
+
+.update-time-backfill-body > p {
+    @apply m-0;
+}
+
+.update-time-backfill-body > ul {
+    @apply m-0 pl-5;
+}
+
+.update-time-backfill-buttons {
+    @apply mt-4 flex flex-row justify-end gap-2;
 }
 
 /* ========================================
