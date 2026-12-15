@@ -1,5 +1,11 @@
 # Release Notes
 
+## 2.1.2 (2026-12-15)
+
+### Fixed
+
+- Lists keep their bullets when you export a note to PDF. The plugin's styles reset some of Obsidian's own styles; now they apply only to the plugin itself (#24).
+
 ## 2.1.1 (2026-09-28)
 
 ### Bug Fixes
