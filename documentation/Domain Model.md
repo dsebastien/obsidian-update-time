@@ -10,10 +10,11 @@ interface PluginSettings {
     createdPropertyName: string
     updatedPropertyName: string
     saveDelayInSeconds: number
+    debugModeEnabled: boolean
 }
 ```
 
-The only persisted state. Loaded via `Plugin.loadData()`, saved via `Plugin.saveData()`. Mutated immutably through `immer`'s `produce`. The two property-name fields are user-overridable front-matter keys; empty/whitespace values are tolerated in storage and resolved to `PROPERTY_CREATED` / `PROPERTY_UPDATED` at write time via `resolvePropertyName`. `saveDelayInSeconds` is the per-file idle debounce before processing (default `DEFAULT_SAVE_DELAY_IN_SECONDS`; non-numeric/negative falls back to the default on load). Settings persisted by older versions without these fields are migrated on first load.
+The only persisted state. Loaded via `Plugin.loadData()`, saved via `Plugin.saveData()`. Mutated immutably through `immer`'s `produce`. The two property-name fields are user-overridable front-matter keys; empty/whitespace values are tolerated in storage and resolved to `PROPERTY_CREATED` / `PROPERTY_UPDATED` at write time via `resolvePropertyName`. `saveDelayInSeconds` is the per-file idle debounce before processing (default `DEFAULT_SAVE_DELAY_IN_SECONDS`; non-numeric/negative falls back to the default on load). `debugModeEnabled` switches the console output on (default off). Settings persisted by older versions without these fields are migrated on first load.
 
 ### `ArgsSearchAndRemove` (`src/app/settingTab/args-search-and-remove.intf.ts`)
 
@@ -34,7 +35,7 @@ UI-level argument bag passed to `doSearchAndRemoveList`, which renders an add-re
 type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 ```
 
-Dispatches to the matching `console.*` method; falls back to `console.log`.
+`warn` and `error` go to the matching `console.*` method, everything else to `console.debug`. Nothing is written unless `debugModeEnabled` is on.
 
 ### `Named` (`src/app/utils/has-name.fn.ts`)
 

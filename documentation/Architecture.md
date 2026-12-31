@@ -28,8 +28,9 @@ The `modify` event fires on any vault file modification (from Obsidian or extern
 5. **No-op skip:** `processFile` first runs `applyTimestampsToFrontMatter` against a copy of the cached front matter (`metadataCache.getFileCache(file)?.frontmatter`). If nothing would change, it returns **without** calling `processFrontMatter` — avoiding an unnecessary file write and editor refresh.
 6. If a change is warranted, `app.fileManager.processFrontMatter` runs `applyTimestampsToFrontMatter` on the live front matter to apply it atomically:
     - `createdKey` written only when missing (never overwritten).
-    - `updatedKey` written when missing/unparsable, else refreshed only when more than `MINUTES_BETWEEN_SAVES` have elapsed.
-7. `YAMLParseError` is caught and logged as a warning; nothing else is thrown.
+    - `updatedKey` written when missing/unparsable, left alone when it is a list with values or an object with keys (`holdsListOrObject`), else refreshed only when more than `MINUTES_BETWEEN_SAVES` have elapsed.
+7. Every error of the write is caught and logged with the path of the file: `YAMLParseError` as a warning, anything else as an error. An error is not always a `YAMLParseError`: an unresolved alias is a `ReferenceError`, a locked file an `EBUSY`. A file that cannot be read fails before the write; `handleFileChange` logs that error. There is no retry; the next `modify` tries again.
+8. With `debugModeEnabled` on, each run of `processFile` logs one message that says how it ended. `docs/tips.md` lists them.
 
 ## Commands
 
@@ -39,7 +40,7 @@ Registered via `registerCommands(plugin)` from `src/app/commands/index.ts`:
     - Opens `BackfillConfirmModal` (file count + Run/Cancel) before doing anything.
     - On confirm, `runBackfillProperties(plugin)` iterates `app.vault.getMarkdownFiles()`.
     - For each file: narrows to `TFile`, calls `plugin.shouldFileBeIgnored(file)` (same filters as the live handler), parses `ctime` / `mtime`, then runs `applyBackfillToFrontMatter(...)` inside `app.fileManager.processFrontMatter`.
-    - "Fill missing only" semantics: `created` is written only when missing (business rule #2); `updated` is written when missing or unparsable. Debounce is NOT consulted — stale-but-valid `updated` values are left alone.
+    - "Fill missing only" semantics: `created` is written only when missing (business rule #2); `updated` is written when missing or unparsable, never over a list with values or an object with keys. Debounce is NOT consulted — stale-but-valid `updated` values are left alone.
     - Tracks `total`, `processed`, `updated`, `skipped`, `errors` and returns the `BackfillResult`.
     - Two `Notice` toasts bracket the run (start: "backfilling N notes…"; end: counters).
     - `YAMLParseError` and any other write failure increment `errors` and the loop continues with the next file.
@@ -64,7 +65,7 @@ Defined in `src/app/constants.ts`:
 - `folder-suggest.ts` — `AbstractInputSuggest<TFolder>` implementation for the excluded-folders input field.
 - `only-unique-array.tn.ts` — array-filter helper for de-duplicating user-added folder entries.
 - `has-name.fn.ts` — runtime type guard used in the error handler to detect `YAMLParseError`.
-- `log.ts` — typed `console.*` wrapper that prefixes messages with the plugin id from `manifest.json`.
+- `log.ts` — typed `console.*` wrapper that prefixes messages with the plugin name from `manifest.json`. Silent, errors included, until `setDebugLogging(true)`; the plugin calls it with `settings.debugModeEnabled`.
 
 ## Build & bundling
 

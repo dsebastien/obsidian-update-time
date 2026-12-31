@@ -4,7 +4,8 @@ import type { Debouncer } from 'obsidian'
 import { createDefaultSettings } from './types'
 import type { PluginSettings } from './types'
 import { SettingsTab } from './settingTab'
-import { log } from './utils/log'
+import { log, setDebugLogging } from './utils/log'
+import { format } from 'date-fns'
 import { produce } from 'immer'
 import type { Draft } from 'immer'
 import { isExcalidrawFile } from './utils/is-excalidraw-file.fn'
@@ -18,6 +19,7 @@ import {
 } from './constants'
 import { parseDate } from './utils/parse-date.fn'
 import { hasName } from './utils/has-name.fn'
+import { holdsListOrObject } from './utils/holds-list-or-object.fn'
 import { resolvePropertyName } from './utils/resolve-property-name.fn'
 import { applyTimestampsToFrontMatter } from './utils/apply-timestamps-to-front-matter.fn'
 import { isSelfInducedModify } from './utils/is-self-induced-modify.fn'
@@ -120,8 +122,16 @@ export class UpdateTimePlugin extends Plugin {
                 log('The loaded settings miss the [saveDelayInSeconds] property', 'debug')
                 needToSaveSettings = true
             }
+
+            if (typeof loadedSettings.debugModeEnabled === 'boolean') {
+                draft.debugModeEnabled = loadedSettings.debugModeEnabled
+            } else {
+                log('The loaded settings miss the [debugModeEnabled] property', 'debug')
+                needToSaveSettings = true
+            }
         })
 
+        setDebugLogging(this.settings.debugModeEnabled)
         log(`Settings loaded`, 'debug', loadedSettings)
 
         if (needToSaveSettings) {
@@ -168,14 +178,16 @@ export class UpdateTimePlugin extends Plugin {
      * Serialized: writes queue and each mutation derives from the previous
      * COMMITTED state — without this, overlapping calls produce from the same
      * base across the save await and the second commit silently drops the
-     * first edit. The debouncers are reset strictly AFTER a successful
-     * commit, so a failed write cannot make a changed save delay look applied.
+     * first edit. The debouncers are reset and the debug mode is applied
+     * strictly AFTER a successful commit, so a failed write cannot make a
+     * changed setting look applied.
      */
     updateSettings(mutator: (draft: Draft<PluginSettings>) => void): Promise<void> {
         const run = async (): Promise<void> => {
             const next = produce(this.settings, mutator)
             await this.saveData(next)
             this.settings = next
+            setDebugLogging(next.debugModeEnabled)
             this.resetDebouncers()
         }
         const p = this.settingsWriteChain.then(run, run)
@@ -211,7 +223,10 @@ export class UpdateTimePlugin extends Plugin {
             const delayMs = Math.max(0, this.settings.saveDelayInSeconds) * 1000
             debouncer = debounce(
                 (changedFile: TFile) => {
-                    void this.processFile(changedFile)
+                    this.processFile(changedFile).catch((e: unknown) => {
+                        // Reading the note comes first, and can fail too.
+                        log(`Failed to process [${changedFile.path}]`, 'error', e)
+                    })
                 },
                 delayMs,
                 true
@@ -235,12 +250,14 @@ export class UpdateTimePlugin extends Plugin {
         if (lastWriteMtime !== undefined) {
             this.lastWriteMtimes.delete(file.path)
             if (isSelfInducedModify(lastWriteMtime, file.stat.mtime)) {
+                log(`Ignored the plugin's own write to [${file.path}]`, 'debug')
                 return
             }
         }
 
         const shouldBeIgnored = await this.shouldFileBeIgnored(file)
         if (shouldBeIgnored) {
+            log(`Skipped [${file.path}]: excluded, empty, or not a note`, 'debug')
             return
         }
 
@@ -251,13 +268,18 @@ export class UpdateTimePlugin extends Plugin {
         const mTime = parseDate(file.stat.mtime, DATE_FORMAT)
 
         if (!mTime || !cTime) {
-            log('Could not determine the creation/modification times. Skipping...', 'debug')
+            log(
+                `Skipped [${file.path}]: the file has no creation or modification time`,
+                'debug',
+                file.stat
+            )
             return
         }
+        const modified = format(mTime, DATE_FORMAT)
 
         // Probe the cached front matter first: if nothing would change, skip the
         // write entirely to avoid an unnecessary editor refresh.
-        const cachedFrontMatter = {
+        const cachedFrontMatter: Record<string, unknown> = {
             ...(this.app.metadataCache.getFileCache(file)?.frontmatter ?? {})
         }
         const wouldChange = applyTimestampsToFrontMatter({
@@ -270,14 +292,20 @@ export class UpdateTimePlugin extends Plugin {
             minutesBetweenSaves: MINUTES_BETWEEN_SAVES
         })
         if (!wouldChange) {
+            this.logUpdatedIsKept(file, cachedFrontMatter[updatedKey], modified)
             return
         }
 
+        // The cache can be behind the file, so the file can need no change.
+        let changed = false
+        let before: unknown
+        let after: unknown
         try {
             await this.app.fileManager.processFrontMatter(
                 file,
                 (frontMatter: Record<string, unknown>) => {
-                    applyTimestampsToFrontMatter({
+                    before = frontMatter[updatedKey]
+                    changed = applyTimestampsToFrontMatter({
                         frontMatter,
                         cTime,
                         mTime,
@@ -286,8 +314,15 @@ export class UpdateTimePlugin extends Plugin {
                         dateFormat: DATE_FORMAT,
                         minutesBetweenSaves: MINUTES_BETWEEN_SAVES
                     })
+                    after = frontMatter[updatedKey]
                 }
             )
+            // `created` alone can have been added next to a list or an object
+            if (changed && !holdsListOrObject(after)) {
+                log(`Updated [${file.path}]`, 'debug', { before, after, modified })
+            } else {
+                this.logUpdatedIsKept(file, after, modified)
+            }
             // Record the post-write mtime so the resulting `modify` event is
             // recognised as our own echo and ignored (prevents the self-feeding
             // write loop when the save delay exceeds MINUTES_BETWEEN_SAVES).
@@ -299,8 +334,18 @@ export class UpdateTimePlugin extends Plugin {
                     'warn',
                     e
                 )
+            } else {
+                log(`Failed to update creation/update times of [${file.path}]`, 'error', e)
             }
         }
+    }
+
+    /** Say in the debug mode that `updated` keeps its value, and which one that is. */
+    private logUpdatedIsKept(file: TFile, updated: unknown, modified: string): void {
+        const reason = holdsListOrObject(updated)
+            ? 'Left a list or an object alone in'
+            : 'Nothing to change in'
+        log(`${reason} [${file.path}]`, 'debug', { updated, modified })
     }
 
     async shouldFileBeIgnored(file: TFile): Promise<boolean> {

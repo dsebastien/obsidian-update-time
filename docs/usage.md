@@ -76,7 +76,8 @@ The command iterates every Markdown file in your vault. For each file it:
 
 - Skips files that match the same rules as the live handler (Canvas, Excalidraw, empty notes, excluded folders, non-Markdown).
 - Adds `created` from the file's `ctime` only if the property is missing.
-- Adds `updated` from the file's `mtime` only if the property is missing or unparsable.
+- Adds `updated` from the file's `mtime` if the property is missing or empty, and **replaces** it if it is text in another format. That old text is gone, in every note that has one.
+- Leaves a list with values or an object in `updated` alone. An empty list or object is filled.
 - Never overwrites a valid existing value.
 
 A notice at the top of the screen reports the start and the end of the run, with the number of files updated, skipped, and errored.
@@ -86,5 +87,11 @@ A notice at the top of the screen reports the start and the end of the run, with
 ## Manual front matter
 
 You can always edit `created` and `updated` manually. The plugin will not overwrite your `created` value. It will only overwrite `updated` when the file's `mtime` is more than one minute ahead of the value you wrote — that is, after you actually modify the file again.
+
+That holds for a single date in the format above. For other values in `updated`:
+
+- **Text in another format**, for example with seconds or with a time zone, is replaced by one date at the next edit, and by the backfill command. The plugin cannot undo this.
+- **A list with values or an object**, for example a history such as `[2023-01-01, 2024-07-16]`, stays as it is. The backfill command leaves it alone too. The plugin does not write `updated` in such a note. To get the time of the last change there, give the list another name.
+- **A list with one date** counts as that date, and becomes one date at the next edit. An empty list or object is filled.
 
 If you have renamed the properties in the settings tab, the same rules apply to your custom names.

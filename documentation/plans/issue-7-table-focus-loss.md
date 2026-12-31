@@ -49,4 +49,4 @@ Debouncers are held in a `Map<path, Debouncer>`, cancelled in `onunload` and cle
 ## Notes / open questions
 
 - The cached-front-matter probe relies on `metadataCache` being current; after the idle delay it has caught up, so the probe matches the live front matter. Worst case the probe and live read disagree → at most one redundant (today's-behavior) write or one skipped write that the next `modify` re-checks. No correctness regression.
-- Interacts with issue #6 (timezone round-trip of typed datetime). Independent fix; the helper keeps the same value-comparison semantics, so #6's `DATE_FORMAT` change drops in without conflict.
+- Issue #6 had a plan to add an offset to `DATE_FORMAT`. That plan is dropped, see `issue-6-updated-not-refreshing.md`.

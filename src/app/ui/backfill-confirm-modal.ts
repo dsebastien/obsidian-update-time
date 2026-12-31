@@ -23,7 +23,7 @@ export class BackfillConfirmModal extends Modal {
 
         const rulesList = body.createEl('ul')
         rulesList.createEl('li', {
-            text: 'Existing values are never overwritten (except an unparsable "updated" value, which is refreshed).'
+            text: 'Existing values are never overwritten, except an "updated" text that is not in the date format of this plugin. A list or an object in "updated" stays.'
         })
         rulesList.createEl('li', {
             text: 'Files in excluded folders, Canvas files, empty notes, and Excalidraw files are skipped.'

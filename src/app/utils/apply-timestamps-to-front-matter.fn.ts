@@ -1,4 +1,5 @@
 import { add, format, isAfter } from 'date-fns'
+import { holdsListOrObject } from './holds-list-or-object.fn'
 import { parseDate } from './parse-date.fn'
 
 export interface ApplyTimestampsArgs {
@@ -15,6 +16,7 @@ export interface ApplyTimestampsArgs {
  * Apply the live "created / updated" semantics to a front-matter object.
  *
  * - Writes `createdKey` only if it is missing (business rule #2 — never overwrite a user-provided created value).
+ * - Never writes `updatedKey` over a list with values or an object with keys (business rule #3).
  * - Writes `updatedKey` if it is missing or unparsable.
  * - Otherwise refreshes `updatedKey` only when more than `minutesBetweenSaves` have elapsed (business rule #3).
  *
@@ -28,6 +30,10 @@ export function applyTimestampsToFrontMatter(args: ApplyTimestampsArgs): boolean
     if (!args.frontMatter[args.createdKey]) {
         args.frontMatter[args.createdKey] = format(args.cTime, args.dateFormat)
         modified = true
+    }
+
+    if (holdsListOrObject(args.frontMatter[args.updatedKey])) {
+        return modified
     }
 
     const currentUpdated = parseDate(

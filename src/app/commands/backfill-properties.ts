@@ -5,6 +5,7 @@ import { parseDate } from '../utils/parse-date.fn'
 import { resolvePropertyName } from '../utils/resolve-property-name.fn'
 import { applyBackfillToFrontMatter } from '../utils/apply-backfill-to-front-matter.fn'
 import { hasName } from '../utils/has-name.fn'
+import { holdsListOrObject } from '../utils/holds-list-or-object.fn'
 import { log } from '../utils/log'
 import { BackfillConfirmModal } from '../ui/backfill-confirm-modal'
 
@@ -70,6 +71,7 @@ export async function runBackfillProperties(plugin: UpdateTimePlugin): Promise<B
         }
 
         let didWrite = false
+        let updated: unknown
         try {
             await plugin.app.fileManager.processFrontMatter(
                 file,
@@ -83,6 +85,7 @@ export async function runBackfillProperties(plugin: UpdateTimePlugin): Promise<B
                         updatedKey,
                         dateFormat: DATE_FORMAT
                     })
+                    updated = frontMatter[updatedKey]
                 }
             )
         } catch (e: unknown) {
@@ -97,6 +100,10 @@ export async function runBackfillProperties(plugin: UpdateTimePlugin): Promise<B
                 log(`Backfill: unexpected error for [${file.path}]`, 'warn', e)
             }
             continue
+        }
+
+        if (holdsListOrObject(updated)) {
+            log(`Backfill: left a list or an object alone in [${file.path}]`, 'debug', { updated })
         }
 
         result.processed += 1

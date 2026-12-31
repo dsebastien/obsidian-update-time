@@ -16,6 +16,10 @@ describe(parseDate.name, () => {
         expect(parseDate(new Date().toString(), DATE_FORMAT)).toBeNull()
     })
 
+    it('should return null for a number that is not a date', () => {
+        expect(parseDate(1e20, DATE_FORMAT)).toBeNull()
+    })
+
     it('should return the parsed date if valid input is provided', () => {
         expect(parseDate(new Date().getTime(), DATE_FORMAT)).not.toBeNull()
         expect(parseDate('2024', 'yyyy')).not.toBeNull()

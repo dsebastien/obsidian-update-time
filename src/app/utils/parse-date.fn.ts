@@ -25,5 +25,8 @@ export const parseDate = (
         }
     }
 
-    return new Date(input)
+    // Front matter can hold anything. A list or an object gives an invalid
+    // date, and every comparison with an invalid date is false.
+    const date = new Date(input)
+    return isNaN(date.getTime()) ? null : date
 }

@@ -22,7 +22,11 @@ export function resolveFolderInput(searchValue: string | undefined, mirroredValu
 }
 
 /** The settings keys addressed by `getControlValue`/`setControlValue`. */
-type ControlKey = 'createdPropertyName' | 'updatedPropertyName' | 'saveDelayInSeconds'
+type ControlKey =
+    | 'createdPropertyName'
+    | 'updatedPropertyName'
+    | 'saveDelayInSeconds'
+    | 'debugModeEnabled'
 
 /**
  * Settings tab, declared rather than rendered (Obsidian 1.13+).
@@ -115,6 +119,17 @@ export class SettingsTab extends PluginSettingTab {
                 ]
             },
             ...this.excludedFolderDefinitions(),
+            {
+                type: 'group',
+                heading: 'Troubleshooting',
+                items: [
+                    {
+                        name: 'Debug mode',
+                        desc: 'Write to the developer console what the plugin does with each note that changes, and every error while it updates that note. The messages can contain paths, folder names and lines of the front matter. Keep this off unless you are looking for a problem.',
+                        control: { type: 'toggle', key: 'debugModeEnabled' }
+                    }
+                ]
+            },
             {
                 type: 'group',
                 heading: 'About',
@@ -332,6 +347,8 @@ export class SettingsTab extends PluginSettingTab {
                 return this.plugin.settings.updatedPropertyName
             case 'saveDelayInSeconds':
                 return this.plugin.settings.saveDelayInSeconds
+            case 'debugModeEnabled':
+                return this.plugin.settings.debugModeEnabled
             default:
                 return undefined
         }
@@ -366,6 +383,15 @@ export class SettingsTab extends PluginSettingTab {
                 }
                 await this.plugin.updateSettings((draft) => {
                     draft.saveDelayInSeconds = value
+                })
+                return
+            }
+            case 'debugModeEnabled': {
+                if ('boolean' !== typeof value) {
+                    throw new Error(`Setting "${key}" expects a boolean.`)
+                }
+                await this.plugin.updateSettings((draft) => {
+                    draft.debugModeEnabled = value
                 })
                 return
             }
