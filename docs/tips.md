@@ -9,6 +9,8 @@ nav_order: 90
 
 This plugin writes to every Markdown file it sees. Before enabling it on a real vault, take a backup (Obsidian Sync snapshot, git commit, filesystem copy, or whatever you normally use). Unexpected interactions with other plugins or sync tools could produce changes you didn't intend.
 
+`updated` holds one date. A list of dates or an object in that property is replaced by one date, and the plugin cannot undo that. See [Manual front matter](usage.md#manual-front-matter).
+
 ## Multi-device sync conflicts
 
 When enabled on multiple devices at once, this plugin can create sync conflicts. It reacts to **all** file modifications — including those produced by your sync tool writing remote changes to disk. If Obsidian is open on two devices simultaneously, each one can trigger front-matter updates in response to the other's syncs, leading to conflict files.
