@@ -51,7 +51,7 @@ Each added folder is displayed below the input with a **Remove** button. Duplica
 
 The plugin writes nothing to the developer console by default, not even its errors. Turn on **Debug mode** (under **Troubleshooting**) when a note does not get its timestamps. The change takes effect at once, without a reload.
 
-Open the console with `Ctrl+Shift+I` (`Cmd+Option+I` on macOS). Every message starts with `Update Time:`. The messages contain the paths of your notes, so check them before you share them.
+Open the console with `Ctrl+Shift+I` (`Cmd+Option+I` on macOS). Every message starts with `Update Time:`. The messages contain the paths of your notes, so check them before you share them. [Tips & troubleshooting](tips.md#the-updated-value-stays-behind) explains what each message means.
 
 ## Internal constants (not configurable)
 

@@ -35,11 +35,31 @@ Check, in order:
 2. **The file is not in an excluded folder** — look at the **Folders to exclude** list in the plugin settings; any file inside one of those folders is skipped.
 3. **The file is Markdown** — `.md` only. `.canvas`, `.excalidraw.md`, and `Canvas.md` are skipped.
 4. **The file is not empty** — an empty body short-circuits the handler.
-5. **The file's front matter is valid YAML** — malformed YAML is logged as a warning (open the developer console: **View → Toggle developer tools**) and the file is left untouched.
+5. **The file's front matter is valid YAML** — the plugin leaves a file with malformed YAML untouched. It does not tell you so unless [debug mode](configuration.md#debug-mode) is on.
 
 ### The `updated` value doesn't change on every edit
 
 That is intentional. `updated` is only refreshed when the file's `mtime` moves ahead of the recorded value by more than one minute. This debounce avoids fighting active edits and reduces diff churn.
+
+### The `updated` value stays behind
+
+Edit the note more than one minute after the time that `updated` shows. If the value does not move a few seconds after you stop typing:
+
+1. Turn on **Settings → Community plugins → Update Time → Troubleshooting → Debug mode**.
+2. Open the developer console: `Ctrl+Shift+I` (`Cmd+Option+I` on macOS). Show the **Verbose** level, or you see only warnings and errors.
+3. Edit the note, stop typing, and wait until the save delay is over.
+4. Look for the message with the path of the note:
+
+| Message                                                  | What it means                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Updated`                                                | The plugin wrote the value after `after`. If the note shows an older one, something else put it back: another plugin, a sync tool, or a second device.                                                                                                                          |
+| `Nothing to change in`                                   | Compare `updated` (the value in the note) with `modified` (the time of the file). Within one minute of each other: all is well. `updated` is later: the value lies in the future, and the plugin leaves it alone until that time has passed. Delete the value to get a new one. |
+| `Skipped`, excluded, empty, or not a note                | Look at **Folders to exclude**.                                                                                                                                                                                                                                                 |
+| `Skipped`, the file has no creation or modification time | `ctime` or `mtime` is `0`: the disk or network drive does not give that time. The plugin does not touch such a file.                                                                                                                                                            |
+| `Failed to update`, front matter is malformed            | The error says which line of the front matter is not valid YAML.                                                                                                                                                                                                                |
+| `Failed to update`, any other error                      | The error says why. `Unresolved alias`: a value starts with `*`, put it in quotes. `EBUSY` or `EPERM`: another program holds the file.                                                                                                                                          |
+| `Ignored the plugin's own write`                         | Normal. It follows each `Updated`.                                                                                                                                                                                                                                              |
+| No message at all                                        | The plugin did not hear about the change: it is off, or Obsidian did not notice that the file changed.                                                                                                                                                                          |
 
 ### Property names don't match my existing notes
 

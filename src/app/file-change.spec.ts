@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import type { Mock } from 'bun:test'
 import { FakeVault } from '../test-fake-vault'
 import type { FakeNote } from '../test-fake-vault'
+import type { PluginSettings } from './types'
+import { setDebugLogging } from './utils/log'
 
 /**
  * The real path of a change: `modify` event, debounce, `processFile`,
@@ -24,7 +27,7 @@ afterEach(() => {
 /** A vault at 13:59 with the front matter of a note, `created` included. */
 async function openNote(
     frontMatter: Record<string, unknown>,
-    settings: { saveDelayInSeconds?: number } = {}
+    settings: Partial<PluginSettings> = {}
 ): Promise<{ vault: FakeVault; note: FakeNote }> {
     const vault = new FakeVault(new Date('2024-07-16T13:59:00'))
     await vault.start(settings)
@@ -145,5 +148,141 @@ describe('edits around a write of the plugin', () => {
         await vault.clock.advance(10 * SECOND)
 
         expect(note.frontMatter['updated']).toBe('2024-07-16T14:11')
+    })
+})
+
+describe('with the debug mode on, the console says what happened', () => {
+    let debug: Mock<Console['debug']>
+    let warn: Mock<Console['warn']>
+    let error: Mock<Console['error']>
+
+    beforeEach(() => {
+        debug = spyOn(console, 'debug').mockImplementation(() => undefined)
+        warn = spyOn(console, 'warn').mockImplementation(() => undefined)
+        error = spyOn(console, 'error').mockImplementation(() => undefined)
+    })
+
+    afterEach(() => {
+        setDebugLogging(false)
+        debug.mockRestore()
+        warn.mockRestore()
+        error.mockRestore()
+    })
+
+    /** The debug messages about the note, with their data. */
+    function messages(): string[] {
+        return debug.mock.calls
+            .map((call) => call.map((part) => JSON.stringify(part)).join(' '))
+            .filter((line) => line.includes('Notes/meeting.md'))
+    }
+
+    test.each([
+        ['an alias that does not exist', new ReferenceError('Unresolved alias: important')],
+        ['a locked file', new Error('EBUSY: resource busy or locked')]
+    ])('an error of the write: %s', async (_name, cause) => {
+        const { vault, note } = await openNote(
+            { updated: '2024-07-16T13:59' },
+            { debugModeEnabled: true }
+        )
+        vault.failures.push(cause)
+
+        await editAt1411(vault, note)
+
+        expect(error).toHaveBeenCalledTimes(1)
+        expect(error.mock.calls[0]?.[0]).toContain('[Notes/meeting.md]')
+        expect(error.mock.calls[0]?.[1]).toBe(cause)
+        expect(note.frontMatter['updated']).toBe('2024-07-16T13:59')
+    })
+
+    test('malformed front matter stays a warning', async () => {
+        const { vault, note } = await openNote({}, { debugModeEnabled: true })
+        const cause = Object.assign(new Error('Missing closing quote'), { name: 'YAMLParseError' })
+        vault.failures.push(cause)
+
+        await editAt1411(vault, note)
+
+        expect(warn).toHaveBeenCalledTimes(1)
+        expect(warn.mock.calls[0]?.[0]).toContain('[Notes/meeting.md]')
+        expect(warn.mock.calls[0]?.[1]).toBe(cause)
+        expect(error).not.toHaveBeenCalled()
+    })
+
+    test('a write, and the echo of that write', async () => {
+        const { vault, note } = await openNote(
+            { updated: '2024-07-16T13:59' },
+            { debugModeEnabled: true }
+        )
+
+        await editAt1411(vault, note)
+
+        const [write, echo, ...rest] = messages()
+        expect(write).toContain('Updated')
+        expect(write).toContain('"before":"2024-07-16T13:59"')
+        expect(write).toContain('"modified":"2024-07-16T14:11"')
+        expect(echo).toContain('own write')
+        expect(rest).toEqual([])
+    })
+
+    test('nothing to change, with the value that holds `updated` back', async () => {
+        const { vault, note } = await openNote(
+            { updated: '2024-07-16T14:11' },
+            { debugModeEnabled: true }
+        )
+
+        await editAt1411(vault, note)
+
+        expect(messages()).toHaveLength(1)
+        expect(messages()[0]).toContain('Nothing to change')
+        expect(messages()[0]).toContain('"updated":"2024-07-16T14:11"')
+        expect(messages()[0]).toContain('"modified":"2024-07-16T14:11"')
+    })
+
+    test('nothing to change, when only the metadata cache was behind', async () => {
+        const { vault, note } = await openNote(
+            { updated: '2024-07-16T13:59' },
+            { debugModeEnabled: true }
+        )
+        vault.cacheLagMs = MINUTE
+        await editAt1411(vault, note)
+        debug.mockClear()
+
+        vault.edit(note)
+        await vault.clock.advance(10 * SECOND)
+
+        expect(vault.pluginWrites).toBe(1)
+        expect(messages()).toHaveLength(1)
+        expect(messages()[0]).toContain('Nothing to change')
+    })
+
+    test('a note in an excluded folder', async () => {
+        const { vault, note } = await openNote(
+            {},
+            { debugModeEnabled: true, ignoredFolders: ['Notes'] }
+        )
+
+        await editAt1411(vault, note)
+
+        expect(messages()).toHaveLength(1)
+        expect(messages()[0]).toContain('Skipped')
+    })
+
+    test('a file without a creation time', async () => {
+        const { vault, note } = await openNote({}, { debugModeEnabled: true })
+        note.file.stat.ctime = 0
+
+        await editAt1411(vault, note)
+
+        expect(messages()).toHaveLength(1)
+        expect(messages()[0]).toContain('"ctime":0')
+    })
+
+    test('nothing at all while the debug mode is off', async () => {
+        const { vault, note } = await openNote({ updated: '2024-07-16T13:59' })
+        vault.failures.push(new Error('EBUSY: resource busy or locked'))
+
+        await editAt1411(vault, note)
+
+        expect(debug).not.toHaveBeenCalled()
+        expect(error).not.toHaveBeenCalled()
     })
 })
