@@ -53,10 +53,9 @@ describe('a later edit moves `updated`', () => {
         ['no property', undefined],
         ['a list of one', ['2024-07-16T13:59']],
         ['a number', 2024],
-        ['a list of two', ['2024-07-16T13:59', '2024-07-16T14:00']],
         ['an empty list', []],
         ['a list with an empty item', [null]],
-        ['an object', { date: '2024-07-16T13:59' }],
+        ['an empty object', {}],
         ['a number beyond every date', 1e20]
     ])('%s', async (_name, updated) => {
         const { vault, note } = await openNote({ updated })
@@ -75,6 +74,25 @@ describe('a later edit moves `updated`', () => {
         await editAt1411(vault, note)
 
         expect(note.frontMatter['updated']).toBe('2024-07-16T14:11')
+    })
+})
+
+describe('a later edit leaves a list or an object alone', () => {
+    test.each([
+        ['a history of dates', ['2023-01-01', '2024-07-16']],
+        ['a list of links', ['[[2024-07-15]]', '[[2024-07-16]]']],
+        ['a list of texts', ['meeting', 'project']],
+        ['a list of numbers', [1, 2]],
+        ['a list with one text', ['note 12']],
+        ['an object', { first: '2023-01-01', last: '2024-07-16' }],
+        ['an object with a key and no value', { first: null }]
+    ])('%s', async (_name, value) => {
+        const { vault, note } = await openNote({ created: value, updated: value })
+
+        await editAt1411(vault, note)
+
+        expect(note.frontMatter).toEqual({ created: value, updated: value })
+        expect(vault.pluginWrites).toBe(0)
     })
 })
 
@@ -332,6 +350,26 @@ describe('with the debug mode on, the console says what happened', () => {
 
         expect(messages()).toHaveLength(1)
         expect(messages()[0]).toContain('"ctime":0')
+    })
+
+    test('that it leaves a list or an object alone, also when it adds `created`', async () => {
+        const updated = ['2023-01-01', '2024-07-15']
+        const { vault, note } = await openNote({ updated }, { debugModeEnabled: true })
+        debug.mockClear()
+
+        await editAt1411(vault, note)
+
+        expect(messages()).toHaveLength(1)
+        expect(messages()[0]).toContain('Left a list or an object alone in [Notes/meeting.md]')
+        expect(debug.mock.calls[0]?.[1]).toEqual({ updated, modified: '2024-07-16T14:11' })
+
+        debug.mockClear()
+        delete note.frontMatter['created']
+        await editAt1411(vault, note)
+
+        expect(note.frontMatter).toEqual({ created: '2024-07-16T13:59', updated })
+        expect(messages()[0]).toContain('Left a list or an object alone in [Notes/meeting.md]')
+        expect(messages().join()).not.toContain('Updated')
     })
 
     test('nothing at all while the debug mode is off', async () => {

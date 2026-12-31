@@ -19,6 +19,7 @@ import {
 } from './constants'
 import { parseDate } from './utils/parse-date.fn'
 import { hasName } from './utils/has-name.fn'
+import { holdsListOrObject } from './utils/holds-list-or-object.fn'
 import { resolvePropertyName } from './utils/resolve-property-name.fn'
 import { applyTimestampsToFrontMatter } from './utils/apply-timestamps-to-front-matter.fn'
 import { isSelfInducedModify } from './utils/is-self-induced-modify.fn'
@@ -291,10 +292,7 @@ export class UpdateTimePlugin extends Plugin {
             minutesBetweenSaves: MINUTES_BETWEEN_SAVES
         })
         if (!wouldChange) {
-            log(`Nothing to change in [${file.path}]`, 'debug', {
-                updated: cachedFrontMatter[updatedKey],
-                modified
-            })
+            this.logUpdatedIsKept(file, cachedFrontMatter[updatedKey], modified)
             return
         }
 
@@ -319,10 +317,11 @@ export class UpdateTimePlugin extends Plugin {
                     after = frontMatter[updatedKey]
                 }
             )
-            if (changed) {
+            // `created` alone can have been added next to a list or an object
+            if (changed && !holdsListOrObject(after)) {
                 log(`Updated [${file.path}]`, 'debug', { before, after, modified })
             } else {
-                log(`Nothing to change in [${file.path}]`, 'debug', { updated: after, modified })
+                this.logUpdatedIsKept(file, after, modified)
             }
             // Record the post-write mtime so the resulting `modify` event is
             // recognised as our own echo and ignored (prevents the self-feeding
@@ -339,6 +338,14 @@ export class UpdateTimePlugin extends Plugin {
                 log(`Failed to update creation/update times of [${file.path}]`, 'error', e)
             }
         }
+    }
+
+    /** Say in the debug mode that `updated` keeps its value, and which one that is. */
+    private logUpdatedIsKept(file: TFile, updated: unknown, modified: string): void {
+        const reason = holdsListOrObject(updated)
+            ? 'Left a list or an object alone in'
+            : 'Nothing to change in'
+        log(`${reason} [${file.path}]`, 'debug', { updated, modified })
     }
 
     async shouldFileBeIgnored(file: TFile): Promise<boolean> {
