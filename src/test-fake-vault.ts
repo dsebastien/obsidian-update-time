@@ -6,9 +6,12 @@
  *
  * - every write goes through one queue, in order;
  * - a write replaces `file.stat` and fires `modify` BEFORE its promise resolves;
- * - `processFrontMatter` parses the file again each time, and writes nothing
- *   when the callback changed nothing;
+ * - `processFrontMatter` parses the file again each time;
  * - the metadata cache can lag behind the file.
+ *
+ * It differs in one point. Obsidian compares the text of the file after it
+ * wrote the YAML again, so other quotes or spaces are enough for a write. This
+ * vault holds values, not text: no changed value means no write.
  *
  * Time is virtual: `advance` runs the timers that are due, in order.
  */
