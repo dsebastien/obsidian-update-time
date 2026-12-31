@@ -49,7 +49,12 @@ describe('a later edit moves `updated`', () => {
         ['an empty property', null],
         ['no property', undefined],
         ['a list of one', ['2024-07-16T13:59']],
-        ['a number', 2024]
+        ['a number', 2024],
+        ['a list of two', ['2024-07-16T13:59', '2024-07-16T14:00']],
+        ['an empty list', []],
+        ['a list with an empty item', [null]],
+        ['an object', { date: '2024-07-16T13:59' }],
+        ['a number beyond every date', 1e20]
     ])('%s', async (_name, updated) => {
         const { vault, note } = await openNote({ updated })
 

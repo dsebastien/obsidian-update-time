@@ -55,6 +55,18 @@ describe('applyBackfillToFrontMatter', () => {
         expect(frontMatter['updated']).toBe(formattedM)
     })
 
+    test.each([
+        ['a list of two', ['2020-05-06T09:00', '2020-05-07T09:00']],
+        ['an empty list', []],
+        ['an object', { date: '2020-05-06T09:00' }]
+    ])('refills updated when it is %s', (_name, updated) => {
+        const frontMatter: Record<string, unknown> = { created: '2020-05-05T08:00', updated }
+        const modified = applyBackfillToFrontMatter({ ...baseArgs(), frontMatter })
+
+        expect(modified).toBe(true)
+        expect(frontMatter['updated']).toBe(formattedM)
+    })
+
     test('returns false and leaves front matter untouched when both keys are valid', () => {
         const frontMatter: Record<string, unknown> = {
             created: '2020-05-05T08:00',
