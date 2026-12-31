@@ -14,7 +14,7 @@ Status: **Open. The report is not reproduced and its cause is not known.** The c
 
 The old plan said that Obsidian returns a `Date` in UTC for `updated: 2024-07-16T13:59`, so that the value lies in the future for a user east of Greenwich. It does not:
 
-- `processFrontMatter` parses with the `yaml` package and no options: YAML 1.2, `core` schema. That schema has no timestamp type, so every date is a string. Read in the release archives of Obsidian 1.6.5 (the newest one on the day of the report), 1.6.7 and 1.16.2.
+- `processFrontMatter` parses with the `yaml` package and no options: YAML 1.2, `core` schema. That schema has no timestamp type, so every date is a string. Read in the release archives of Obsidian 1.6.5 (the newest one on the day of the report), 1.6.7 and 1.16.2. Version 1.16.2 tries a fast parser of its own first and falls back to `yaml`; the fast one knows no dates either.
 - Even YAML 1.1 leaves the format of the plugin a string: its timestamp needs seconds.
 - A string is parsed as local time and written as local time. `src/app/file-change.spec.ts` runs it in Asia/Tokyo and America/New_York.
 
@@ -35,12 +35,16 @@ An offset in `DATE_FORMAT` would repair nothing here, and it would make every ex
 
 ## What can still explain the report
 
-1. The write failed each time for that note. The code of July 2024 hid such an error.
+All of these are possible. None is proven.
+
+1. **Only the display was old.** The screenshot shows the properties panel, not the text of the file. Obsidian does not redraw a property while the cursor is in its field, and keeps the old value after that until the value changes again. So the file can hold 14:11 while the panel shows 13:59. Read in 1.6.5 and 1.16.2. For the panel to stay old over several edits, the cursor has to stay in the field. Nothing shows where the cursor was.
 2. Something put the old value back after the write: a sync tool, another plugin, a second device.
 3. The plugin was off, or Obsidian did not see the change of 14:11.
+4. The write of the plugin failed each time for that note. The code of July 2024 hid such an error. This one is weak: the panel shows the properties, so the front matter could be parsed, and if Obsidian saved the file at 14:11, the file could be written.
 
 ## Left to do
 
-- [ ] Get the messages of the debug mode for a note that shows the symptom. `docs/tips.md`, "The `updated` value stays behind", says how, and what each message points to.
+- [ ] Ask whether the text of such a note, in source mode, has the old time too. This needs no debug mode and separates cause 1 from the rest.
+- [ ] Get the messages of the debug mode for a note whose text has the old time. `docs/tips.md`, "The `updated` value stays behind", says how, and what each message points to.
 - [ ] Decide what to do with a value in the future. A note written in Tokyo and edited in New York keeps its `updated` for 13 hours of edits, because the format has no offset. Business rule 3 protects a valid value.
 - [ ] Decide whether a file without a creation time (`ctime` is `0` on some file systems) should still get `updated`. Today the plugin skips it.

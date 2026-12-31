@@ -45,7 +45,11 @@ That is intentional. `updated` is only refreshed when the file's `mtime` moves a
 
 ### The `updated` value stays behind
 
-Edit the note more than one minute after the time that `updated` shows. If the value does not move a few seconds after you stop typing:
+Edit the note more than one minute after the time that `updated` shows, stop typing, and wait a few seconds.
+
+**First look at the text of the note**: switch it to **Source mode**, or open the file in another editor. If the new time is there and only the properties show the old one, the plugin did its work and only the display is old. Obsidian does not redraw a property while the cursor is in its field, and it keeps the old value after that until the value changes again. To see the new one, open a note with a different `updated`, then come back.
+
+If the text also has the old time:
 
 1. Turn on **Settings → Community plugins → Update Time → Troubleshooting → Debug mode**.
 2. Open the developer console: `Ctrl+Shift+I` (`Cmd+Option+I` on macOS). Show the **Verbose** level, or you see only warnings and errors.
@@ -54,7 +58,7 @@ Edit the note more than one minute after the time that `updated` shows. If the v
 
 | Message                                                    | What it means                                                                                                                                                                                                                                                                   |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Updated`                                                  | The plugin wrote the value after `after`. If the note shows an older one, something else put it back: another plugin, a sync tool, or a second device.                                                                                                                          |
+| `Updated`                                                  | The plugin wrote the value after `after`. Look at the text of the note again, not at the properties. If the text has an older value, something else put it back: another plugin, a sync tool, or a second device.                                                               |
 | `Nothing to change in`                                     | Compare `updated` (the value in the note) with `modified` (the time of the file). Within one minute of each other: all is well. `updated` is later: the value lies in the future, and the plugin leaves it alone until that time has passed. Delete the value to get a new one. |
 | `Skipped`, excluded, empty, or not a note                  | Look at **Folders to exclude**.                                                                                                                                                                                                                                                 |
 | `Skipped`, the file has no creation or modification time   | `ctime` or `mtime` is `0`: the disk or network drive does not give that time. The plugin does not touch such a file.                                                                                                                                                            |
