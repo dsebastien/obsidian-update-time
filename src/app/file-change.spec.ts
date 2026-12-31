@@ -267,6 +267,11 @@ describe('with the debug mode on, the console says what happened', () => {
         expect(vault.pluginWrites).toBe(1)
         expect(messages()).toHaveLength(1)
         expect(messages()[0]).toContain('Nothing to change')
+        // The same data as when the cache already showed it.
+        expect(debug.mock.calls[0]?.[1]).toEqual({
+            updated: '2024-07-16T14:11',
+            modified: '2024-07-16T14:11'
+        })
     })
 
     test('a note in an excluded folder', async () => {

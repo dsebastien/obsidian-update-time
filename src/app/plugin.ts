@@ -319,11 +319,11 @@ export class UpdateTimePlugin extends Plugin {
                     after = frontMatter[updatedKey]
                 }
             )
-            log(`${changed ? 'Updated' : 'Nothing to change in'} [${file.path}]`, 'debug', {
-                before,
-                after,
-                modified
-            })
+            if (changed) {
+                log(`Updated [${file.path}]`, 'debug', { before, after, modified })
+            } else {
+                log(`Nothing to change in [${file.path}]`, 'debug', { updated: after, modified })
+            }
             // Record the post-write mtime so the resulting `modify` event is
             // recognised as our own echo and ignored (prevents the self-feeding
             // write loop when the save delay exceeds MINUTES_BETWEEN_SAVES).
