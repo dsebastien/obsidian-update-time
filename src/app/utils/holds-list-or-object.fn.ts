@@ -1,11 +1,15 @@
-/** A year first (`2024-07-16T13:59`, `2024`), or last in numbers (`07/16/2024`). */
-const DATE_TEXT = /^\d{4}(?!\d)|^\d{1,2}[/-]\d{1,2}[/-]\d{4}/
+/**
+ * The whole text is one date: a year first (`2024-07-16T13:59`, `2024`), or last
+ * in numbers (`07/16/2024`), with or without a time and a time zone.
+ */
+const DATE_TEXT =
+    /^(?:\d{4}(?:[/-]\d{1,2}){0,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})(?:[T ,]+\d{1,2}(?::\d{2}){1,2}(?:\.\d+)?(?: ?[AP]M)?(?: ?(?:Z|UTC|GMT)?(?:[+-]\d{1,2}:?\d{0,2})?)?)?$/i
 
 const isEmptyItem = (item: unknown): boolean => item === undefined || item === null || item === ''
 
 /**
- * Whether the text is one date. `new Date` alone would say so for `note 12`,
- * for `5` and for `1,2` too.
+ * Whether the text is one date and nothing else. `new Date` alone would say so
+ * for `note 12`, for `1,2` and for `2024-07-16 (draft)` too.
  */
 const isDate = (text: string): boolean => DATE_TEXT.test(text) && !isNaN(new Date(text).getTime())
 
