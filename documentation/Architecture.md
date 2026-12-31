@@ -29,7 +29,7 @@ The `modify` event fires on any vault file modification (from Obsidian or extern
 6. If a change is warranted, `app.fileManager.processFrontMatter` runs `applyTimestampsToFrontMatter` on the live front matter to apply it atomically:
     - `createdKey` written only when missing (never overwritten).
     - `updatedKey` written when missing/unparsable, else refreshed only when more than `MINUTES_BETWEEN_SAVES` have elapsed.
-7. Every error of the write is caught and logged with the path of the file: `YAMLParseError` as a warning, anything else as an error. An error is not always a `YAMLParseError`: an unresolved alias is a `ReferenceError`, a locked file an `EBUSY`. There is no retry; the next `modify` tries again.
+7. Every error of the write is caught and logged with the path of the file: `YAMLParseError` as a warning, anything else as an error. An error is not always a `YAMLParseError`: an unresolved alias is a `ReferenceError`, a locked file an `EBUSY`. A file that cannot be read fails before the write; `handleFileChange` logs that error. There is no retry; the next `modify` tries again.
 8. With `debugModeEnabled` on, each run of `processFile` logs one message that says how it ended. `docs/tips.md` lists them.
 
 ## Commands

@@ -120,6 +120,8 @@ export class FakeVault {
     writeMs = 1
     /** Errors for the next front-matter writes, one for each write. */
     readonly failures: unknown[] = []
+    /** Errors for the next reads of a file, one for each read. */
+    readonly readFailures: Error[] = []
     /** How often the plugin changed a file. */
     pluginWrites = 0
 
@@ -137,7 +139,10 @@ export class FakeVault {
                 on: (_name: string, callback: (file: TFile) => void): void => {
                     this.onModify = callback
                 },
-                read: (): Promise<string> => Promise.resolve('text')
+                read: (): Promise<string> => {
+                    const failure = this.readFailures.shift()
+                    return failure ? Promise.reject(failure) : Promise.resolve('text')
+                }
             },
             metadataCache: {
                 getFileCache: (file: TFile): { frontmatter: FrontMatter | undefined } => ({

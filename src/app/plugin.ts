@@ -222,7 +222,10 @@ export class UpdateTimePlugin extends Plugin {
             const delayMs = Math.max(0, this.settings.saveDelayInSeconds) * 1000
             debouncer = debounce(
                 (changedFile: TFile) => {
-                    void this.processFile(changedFile)
+                    this.processFile(changedFile).catch((e: unknown) => {
+                        // Reading the note comes first, and can fail too.
+                        log(`Failed to process [${changedFile.path}]`, 'error', e)
+                    })
                 },
                 delayMs,
                 true

@@ -194,6 +194,21 @@ describe('with the debug mode on, the console says what happened', () => {
         expect(note.frontMatter['updated']).toBe('2024-07-16T13:59')
     })
 
+    test('an error of the read before the write', async () => {
+        const { vault, note } = await openNote(
+            { updated: '2024-07-16T13:59' },
+            { debugModeEnabled: true }
+        )
+        const cause = new Error('EBUSY: resource busy or locked')
+        vault.readFailures.push(cause)
+
+        await editAt1411(vault, note)
+
+        expect(error).toHaveBeenCalledTimes(1)
+        expect(error.mock.calls[0]?.[0]).toContain('[Notes/meeting.md]')
+        expect(error.mock.calls[0]?.[1]).toBe(cause)
+    })
+
     test('malformed front matter stays a warning', async () => {
         const { vault, note } = await openNote({}, { debugModeEnabled: true })
         const cause = Object.assign(new Error('Missing closing quote'), { name: 'YAMLParseError' })
