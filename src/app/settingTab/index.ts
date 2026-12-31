@@ -125,7 +125,7 @@ export class SettingsTab extends PluginSettingTab {
                 items: [
                     {
                         name: 'Debug mode',
-                        desc: 'Write what the plugin does with each changed note, and every error, to the developer console. The messages contain the paths of your notes. Keep this off unless you are looking for a problem.',
+                        desc: 'Write to the developer console what the plugin does with each note that changes, and every error while it updates that note. The messages can contain paths, folder names and lines of the front matter. Keep this off unless you are looking for a problem.',
                         control: { type: 'toggle', key: 'debugModeEnabled' }
                     }
                 ]

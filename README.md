@@ -56,7 +56,7 @@ Open **Settings → Community plugins → Update Time** to:
 - Customize the front-matter keys used for the creation and last-update timestamps (defaults: `created`, `updated`).
 - Set the **Save delay** — how long to wait after you stop typing before updating the front matter (default: 2 seconds). Raise it if you lose your cursor while editing, e.g. inside tables.
 - Add folders to the exclusion list. Any note inside a listed folder will not be touched.
-- Turn on **Debug mode** to see in the developer console what the plugin does with each note, and every error. Off by default.
+- Turn on **Debug mode** to see in the developer console what the plugin does with each note that changes, and every error while it updates that note. Off by default.
 
 Full settings reference: [docs/configuration.md](./docs/configuration.md). User guide: [docs/](./docs/).
 

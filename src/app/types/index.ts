@@ -9,7 +9,7 @@ export interface PluginSettings {
      * Writes are debounced per file so they happen once typing pauses.
      */
     saveDelayInSeconds: number
-    /** Write what the plugin does, and every error, to the developer console. */
+    /** Write to the developer console what the plugin does with a changed note, errors included. */
     debugModeEnabled: boolean
 }
 
