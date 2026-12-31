@@ -78,6 +78,44 @@ describe('a later edit moves `updated`', () => {
     })
 })
 
+describe('the plugin does not open a note for writing', () => {
+    test('when nothing would change', async () => {
+        const { vault, note } = await openNote({ updated: '2024-07-16T14:11' })
+
+        await editAt1411(vault, note)
+
+        expect(vault.frontMatterOpens).toBe(0)
+    })
+
+    test('while the edits go on, only after a pause', async () => {
+        const { vault, note } = await openNote({ updated: '2024-07-16T13:59' })
+
+        await vault.clock.advance(12 * MINUTE)
+        for (let i = 0; i < 10; i += 1) {
+            vault.edit(note)
+            await vault.clock.advance(1.5 * SECOND)
+        }
+        expect(vault.frontMatterOpens).toBe(0)
+
+        await vault.clock.advance(10 * SECOND)
+        expect(vault.frontMatterOpens).toBe(1)
+    })
+
+    test.each([
+        ['a canvas', 'Notes/board.canvas', 'text'],
+        ['Canvas.md', 'Notes/Canvas.md', 'text'],
+        ['an empty note', 'Notes/empty.md', ' \n']
+    ])('that is %s', async (_name, path, text) => {
+        const { vault } = await openNote({})
+        vault.text = text
+        const other = vault.addNote(path, {})
+
+        await editAt1411(vault, other)
+
+        expect(vault.frontMatterOpens).toBe(0)
+    })
+})
+
 describe('edits around a write of the plugin', () => {
     test('each of several edits moves `updated`, with one write each', async () => {
         const { vault, note } = await openNote({ updated: '2024-07-16T13:59' })

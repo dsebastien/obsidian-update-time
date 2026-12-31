@@ -127,6 +127,10 @@ export class FakeVault {
     readonly readFailures: Error[] = []
     /** How often the plugin changed a file. */
     pluginWrites = 0
+    /** How often the plugin opened a file to change it. */
+    frontMatterOpens = 0
+    /** What a read of any file returns. */
+    text = 'text'
 
     private readonly notes = new Map<string, FakeNote>()
     private readonly cache = new Map<string, FrontMatter | undefined>()
@@ -144,8 +148,9 @@ export class FakeVault {
                 },
                 read: (): Promise<string> => {
                     const failure = this.readFailures.shift()
-                    return failure ? Promise.reject(failure) : Promise.resolve('text')
-                }
+                    return failure ? Promise.reject(failure) : Promise.resolve(this.text)
+                },
+                getMarkdownFiles: (): TFile[] => [...this.notes.values()].map(({ file }) => file)
             },
             metadataCache: {
                 getFileCache: (file: TFile): { frontmatter: FrontMatter | undefined } => ({
@@ -210,6 +215,7 @@ export class FakeVault {
         file: TFile,
         change: (frontMatter: FrontMatter) => void
     ): Promise<void> {
+        this.frontMatterOpens += 1
         return this.enqueue(async () => {
             const note = this.notes.get(file.path)
             if (!note) {
