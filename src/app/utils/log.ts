@@ -5,32 +5,38 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 export const LOG_SEPARATOR = '--------------------------------------------------------'
 export const LOG_PREFIX = `${pluginManifest.name}:`
 
+let isDebugLoggingOn = false
+
 /**
- * Log a message
+ * Switch the console output of `log` on or off. The plugin calls this with the
+ * `debugModeEnabled` setting.
+ * @param enabled
+ */
+export const setDebugLogging = (enabled: boolean): void => {
+    isDebugLoggingOn = enabled
+}
+
+/**
+ * Log a message. Silent, errors included, unless the debug mode is on: the
+ * review of the community catalog flags console output in normal operation.
  * @param message
  * @param level
  * @param data
  */
 export const log = (message: string, level?: LogLevel, ...data: unknown[]): void => {
-    // Console output disabled in shipped bundle to satisfy the community scorecard.
-    // Re-enable by uncommenting if you need verbose plugin logs while debugging.
-    const _logMessage = `${LOG_PREFIX} ${message}`
-    void _logMessage
-    void data
+    if (!isDebugLoggingOn) {
+        return
+    }
+
+    const logMessage = `${LOG_PREFIX} ${message}`
     switch (level) {
-        case 'debug':
-            // console.debug(_logMessage, data)
-            break
-        case 'info':
-            // console.debug(_logMessage, data)
-            break
         case 'warn':
-            // console.warn(_logMessage, data)
+            console.warn(logMessage, ...data)
             break
         case 'error':
-            // console.error(_logMessage, data)
+            console.error(logMessage, ...data)
             break
         default:
-        // console.debug(_logMessage, data)
+            console.debug(logMessage, ...data)
     }
 }

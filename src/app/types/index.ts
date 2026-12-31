@@ -9,6 +9,8 @@ export interface PluginSettings {
      * Writes are debounced per file so they happen once typing pauses.
      */
     saveDelayInSeconds: number
+    /** Write what the plugin does, and every error, to the developer console. */
+    debugModeEnabled: boolean
 }
 
 /**
@@ -26,7 +28,8 @@ export function createDefaultSettings(): PluginSettings {
         ignoredFolders: [],
         createdPropertyName: PROPERTY_CREATED,
         updatedPropertyName: PROPERTY_UPDATED,
-        saveDelayInSeconds: DEFAULT_SAVE_DELAY_IN_SECONDS
+        saveDelayInSeconds: DEFAULT_SAVE_DELAY_IN_SECONDS,
+        debugModeEnabled: false
     }
 }
 

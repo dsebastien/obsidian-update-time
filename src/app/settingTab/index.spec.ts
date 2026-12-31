@@ -58,7 +58,8 @@ beforeEach(() => {
             ignoredFolders: [] as string[],
             createdPropertyName: 'created',
             updatedPropertyName: 'updated',
-            saveDelayInSeconds: 10
+            saveDelayInSeconds: 10,
+            debugModeEnabled: false
         } as Record<string, unknown>,
         // Stands in for the plugin's serialized persist-then-commit write
         // path: writes queue, each mutation derives from the previously
@@ -216,6 +217,24 @@ describe('setControlValue', () => {
             caught = e
         })
         expect((caught as Error).message).toContain('expects a string')
+        expect(harness.saveCount).toBe(0)
+    })
+
+    test('the pane has a toggle for the debug mode, and it persists', async () => {
+        const definitions = JSON.stringify(harness.tab.getSettingDefinitions())
+        expect(definitions).toContain('"control":{"type":"toggle","key":"debugModeEnabled"}')
+
+        await harness.tab.setControlValue('debugModeEnabled', true)
+        expect(harness.plugin.settings['debugModeEnabled']).toBe(true)
+        expect(harness.tab.getControlValue('debugModeEnabled')).toBe(true)
+    })
+
+    test('rejects a debug mode that is not a boolean', async () => {
+        let caught: unknown
+        await harness.tab.setControlValue('debugModeEnabled', 'true').catch((e: unknown) => {
+            caught = e
+        })
+        expect((caught as Error).message).toContain('expects a boolean')
         expect(harness.saveCount).toBe(0)
     })
 

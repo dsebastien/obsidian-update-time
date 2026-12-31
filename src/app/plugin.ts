@@ -4,7 +4,7 @@ import type { Debouncer } from 'obsidian'
 import { createDefaultSettings } from './types'
 import type { PluginSettings } from './types'
 import { SettingsTab } from './settingTab'
-import { log } from './utils/log'
+import { log, setDebugLogging } from './utils/log'
 import { produce } from 'immer'
 import type { Draft } from 'immer'
 import { isExcalidrawFile } from './utils/is-excalidraw-file.fn'
@@ -120,8 +120,16 @@ export class UpdateTimePlugin extends Plugin {
                 log('The loaded settings miss the [saveDelayInSeconds] property', 'debug')
                 needToSaveSettings = true
             }
+
+            if (typeof loadedSettings.debugModeEnabled === 'boolean') {
+                draft.debugModeEnabled = loadedSettings.debugModeEnabled
+            } else {
+                log('The loaded settings miss the [debugModeEnabled] property', 'debug')
+                needToSaveSettings = true
+            }
         })
 
+        setDebugLogging(this.settings.debugModeEnabled)
         log(`Settings loaded`, 'debug', loadedSettings)
 
         if (needToSaveSettings) {
@@ -168,14 +176,16 @@ export class UpdateTimePlugin extends Plugin {
      * Serialized: writes queue and each mutation derives from the previous
      * COMMITTED state — without this, overlapping calls produce from the same
      * base across the save await and the second commit silently drops the
-     * first edit. The debouncers are reset strictly AFTER a successful
-     * commit, so a failed write cannot make a changed save delay look applied.
+     * first edit. The debouncers are reset and the debug mode is applied
+     * strictly AFTER a successful commit, so a failed write cannot make a
+     * changed setting look applied.
      */
     updateSettings(mutator: (draft: Draft<PluginSettings>) => void): Promise<void> {
         const run = async (): Promise<void> => {
             const next = produce(this.settings, mutator)
             await this.saveData(next)
             this.settings = next
+            setDebugLogging(next.debugModeEnabled)
             this.resetDebouncers()
         }
         const p = this.settingsWriteChain.then(run, run)

@@ -15,6 +15,7 @@ Open **Settings → Community plugins → Update Time** to access the settings t
 | Updated property name | `string`   | `updated` | Front-matter key used to record the last-update time. Same rules as above (leave empty to use the default; no migration of existing notes).                                                                                                           |
 | Save delay (seconds)  | `number`   | `2`       | How long to wait after you stop typing before the plugin updates the front matter. The timer resets on every keystroke, so updates happen only once you pause. Raise it if you lose your cursor while editing (for example inside tables). See below. |
 | Folders to exclude    | `string[]` | `[]`      | Any file whose path starts with one of these folder prefixes is skipped. Use this for templates, archives, plugin-managed folders, or any other location where you don't want creation / update front-matter properties written.                      |
+| Debug mode            | `boolean`  | off       | Writes what the plugin does with each changed note, and every error, to the developer console. Keep it off unless you are looking for a problem. See below.                                                                                           |
 
 ### Save delay
 
@@ -45,6 +46,12 @@ If you leave the field empty (or fill it with only whitespace), the plugin uses 
 Paths are matched with `path.startsWith(folder)`, so adding `Templates` excludes every file inside `Templates/` (and any sibling folder whose name starts with `Templates`, e.g. `Templates-archive/` — use trailing context carefully if that matters).
 
 Each added folder is displayed below the input with a **Remove** button. Duplicates are filtered automatically.
+
+### Debug mode
+
+The plugin writes nothing to the developer console by default, not even its errors. Turn on **Debug mode** (under **Troubleshooting**) when a note does not get its timestamps. The change takes effect at once, without a reload.
+
+Open the console with `Ctrl+Shift+I` (`Cmd+Option+I` on macOS). Every message starts with `Update Time:`. The messages contain the paths of your notes, so check them before you share them.
 
 ## Internal constants (not configurable)
 

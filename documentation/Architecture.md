@@ -64,7 +64,7 @@ Defined in `src/app/constants.ts`:
 - `folder-suggest.ts` — `AbstractInputSuggest<TFolder>` implementation for the excluded-folders input field.
 - `only-unique-array.tn.ts` — array-filter helper for de-duplicating user-added folder entries.
 - `has-name.fn.ts` — runtime type guard used in the error handler to detect `YAMLParseError`.
-- `log.ts` — typed `console.*` wrapper that prefixes messages with the plugin id from `manifest.json`.
+- `log.ts` — typed `console.*` wrapper that prefixes messages with the plugin name from `manifest.json`. Silent, errors included, until `setDebugLogging(true)`; the plugin calls it with `settings.debugModeEnabled`.
 
 ## Build & bundling
 
